@@ -23,6 +23,9 @@
   #dig { position: fixed; right: calc(112px + env(safe-area-inset-right)); bottom: calc(114px + env(safe-area-inset-bottom)); min-width: 96px; height: 52px;
     padding: 0 12px; border-radius: 26px; border: 2px solid rgba(255,255,255,.8); background: rgba(138,98,60,.92); color: #fff; font: inherit; font-weight: 600;
     font-size: 14px; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #buddy { position: fixed; right: calc(112px + env(safe-area-inset-right)); bottom: calc(176px + env(safe-area-inset-bottom)); min-width: 96px; height: 44px;
+    padding: 0 12px; border-radius: 22px; border: 2px solid rgba(255,255,255,.8); background: rgba(90,110,160,.92); color: #fff; font: inherit; font-weight: 600;
+    font-size: 13px; touch-action: none; -webkit-user-select: none; user-select: none; display: none; }
   #build { position: fixed; right: calc(22px + env(safe-area-inset-right)); bottom: calc(122px + env(safe-area-inset-bottom)); width: 78px; height: 52px;
     border-radius: 26px; border: 2px solid rgba(255,255,255,.8); background: rgba(160,120,80,.92); color: #fff; font: inherit; font-weight: 600; font-size: 14px;
     touch-action: none; -webkit-user-select: none; user-select: none; display: none; padding: 0; }
@@ -138,6 +141,7 @@
 <button id="act">👃 Schnüffeln</button>
 <button id="jump">Springen</button>
 <button id="dig">🐾 Graben</button>
+<button id="buddy"></button>
 <div id="earth"></div>
 <button id="build">🧱 Bauen</button>
 <button id="homeBtn" aria-label="Bau einrichten">🏠</button>

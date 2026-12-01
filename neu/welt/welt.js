@@ -540,6 +540,7 @@ function start() {
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
   $('jump').addEventListener('pointerdown', (e) => { input.jump = true; e.preventDefault(); });
   $('act').addEventListener('pointerdown', (e) => { e.preventDefault(); doAction(); });
+  $('buddy').addEventListener('pointerdown', (e) => { e.preventDefault(); if (act || busy || P.air) return; const b = buddyNear(); if (b) openTalk(b); });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 
   // ---------------- Raluca's state
@@ -899,7 +900,10 @@ function start() {
   const fishNear = () => { let best = null, bd = 3.2; for (const a of animals) if (a.kind === 'fish' && !(a.gone > 0)) { const d = Math.hypot(a.x - P.x, a.z - P.z); if (d < bd) { bd = d; best = a; } } return best; };
   const mouseNear = () => { let best = null, bd = 4.5; for (const a of animals) if (a.kind === 'mouse' && !(a.gone > 0)) { const d = Math.hypot(a.x - P.x, a.z - P.z); if (d < bd) { bd = d; best = a; } } return best; };
   let caught = 0;
-  const palNear = () => { let best = null, bd = 2.7; for (const f of pals) { if (f.a.hidden) continue; const d = Math.hypot(f.a.x - P.x, f.a.z - P.z); if (d < bd) { bd = d; best = f; } } return best; };
+  const buddyNear = () => { if (inside) return null; let best = null, bd = 6; for (const f of pals) { if (f.a.hidden || !f.a.follow) continue; const d = Math.hypot(f.a.x - P.x, f.a.z - P.z); if (d < bd) { bd = d; best = f; } } return best; };
+  // friends who walk with her (Keysha, grown cubs) are always close, so they get their own small button (#buddy)
+  // and never take the main action button: otherwise she could not drink, eat or talk to anyone else
+  const palNear = () => { let best = null, bd = 2.7; for (const f of pals) { if (f.a.hidden || f.a.follow) continue; const d = Math.hypot(f.a.x - P.x, f.a.z - P.z); if (d < bd) { bd = d; best = f; } } return best; };
   function whatCanIDo() {
     if (inside) return Math.hypot(P.x - NEST[0], P.z - NEST[1]) < 1.8 ? ['sleep', '😴 Schlafen'] : ['out', '🚪 Rausgehen'];
     if (nearDen()) return ['in', '🚪 Reingehen'];
@@ -1909,6 +1913,8 @@ function start() {
     bar('bFood', needs.food); bar('bWater', needs.water); bar('bEnergy', needs.energy);
     $('clock').textContent = e > 0.05 ? '☀️' : e > -0.2 ? '🌅' : '🌙';
     const [, label] = whatCanIDo(); if ($('act').textContent !== label) $('act').textContent = label;
+    const bud = buddyNear(), bl = bud ? `💬 Talk to ${bud.name}` : '';
+    if ($('buddy').textContent !== bl) { $('buddy').textContent = bl; $('buddy').style.display = bud ? 'block' : 'none'; }
   }
 
   // saving: everything that matters, in this browser; store.js backup() copies it online with her app data
