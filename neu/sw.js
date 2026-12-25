@@ -4,7 +4,7 @@
 //    version is always loaded first (so updates arrive at once); only without internet the stored copy is used.
 //    So the app opens on a plane and the flip cards work. The recorded voices are not stored (iPhone Safari plays
 //    them in pieces), so offline the phone's own voice speaks. Speaking checks still need the internet.
-const CACHE = 'miri-neu-v1';
+const CACHE = 'miri-neu-v2';
 // The start screen and all lessons, stored right away (the game is stored when she opens it).
 const CORE = [
   './', 'index.html', 'app.js', 'app.css', 'manifest.webmanifest', 'store.js', 'audio.js', 'rec.js', 'reminder.js',
@@ -37,7 +37,8 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     try {
-      const res = await fetch(req);
+      // 'no-cache': always ask GitHub if the file changed (the phone's own web cache can be 10 minutes old)
+      const res = await fetch(req, { cache: 'no-cache' });
       if (res.ok && res.status === 200) c.put(req, res.clone()).catch(() => {});
       return res;
     } catch (err) {

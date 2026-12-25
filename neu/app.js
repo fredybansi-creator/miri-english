@@ -24,6 +24,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const $ = (sel, root = app) => root.querySelector(sel);
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+const APP_VERSION = '2026-12-25'; // shown in Fortschritt → so Freddy can see if the phone has the newest app
 let cleanup = null; // stops recording / audio when leaving a screen
 function screen(html) {
   if (cleanup) { try { cleanup(); } catch { /* ignore */ } cleanup = null; }
@@ -117,7 +118,8 @@ function ralucaStage(stageSel = '#stage', three = false, shift = [-0.09, 0.09]) 
   api.ready = Promise.resolve();
   if (three) {
     api.ready = import('./fox3d.js').then((mod) => {
-      if (!document.body.contains(stage) || !mod.webglOk()) return;
+      if (!document.body.contains(stage)) return;
+      if (!mod.webglOk()) { log('3D-Raluca: kein WebGL'); return; }
       const holder = document.createElement('div');
       holder.className = 'fox3d';
       const f3 = mod.mountFox3d(holder, { shift }); // a bit left and down: room for the bubble
@@ -465,6 +467,7 @@ function progressTab() {
       <div class="row"><input id="restoreCode" placeholder="Code eingeben" autocapitalize="characters" autocomplete="off"><button class="btn small" id="restoreBtn">Laden</button></div>
       <p class="muted" id="restoreMsg"></p>
       <button class="btn small" id="copyLog">Protokoll kopieren (für Claude)</button>
+      <p class="small muted">App-Version ${APP_VERSION}</p>
     </details>
   `);
   wireGo();
