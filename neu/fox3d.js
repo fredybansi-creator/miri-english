@@ -328,14 +328,40 @@ function blobShadow() {
   m.rotation.x = -Math.PI / 2; return m;
 }
 
-export function webglOk() {
-  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+// iPhone Safari allows only a few WebGL "drawing surfaces" at once and does not free them quickly. Before, every
+// visit to Heute / Raluca made two new ones (a test one and the real one) and never gave them back, so after some
+// tab switching the phone said no and the old 2D Raluca stayed. Now the app uses ONE drawing surface for its whole
+// life: it is made once and moved from screen to screen.
+let sharedRenderer = null;
+function getRenderer() {
+  if (sharedRenderer && !sharedRenderer.getContext().isContextLost()) return sharedRenderer;
+  if (sharedRenderer) { try { sharedRenderer.dispose(); } catch { /* ignore */ } sharedRenderer = null; }
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  r.outputColorSpace = THREE.SRGBColorSpace;
+  r.setClearColor(0x000000, 0);
+  sharedRenderer = r;
+  return r;
 }
 
+/** Can this phone draw 3D? Asked once; the test surface is given back right away. */
+let glOk = null;
+export function webglOk() {
+  if (sharedRenderer) return true;
+  if (glOk !== null) return glOk;
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    glOk = !!gl;
+    if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { glOk = false; }
+  return glOk;
+}
+let activeDispose = null; // only one 3D Raluca at a time (they share the drawing surface)
+
 export function mountFox3d(container, { background = true, shift = [0, 0] } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: !background });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (activeDispose) activeDispose();
+  const renderer = getRenderer();
   container.innerHTML = '';
   container.appendChild(renderer.domElement);
   renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:manipulation';
@@ -464,13 +490,27 @@ export function mountFox3d(container, { background = true, shift = [0, 0] } = {}
     });
   }
   function setMood(m) { mood = MOODS[m] || MOODS.ok; }
-  function dispose() { alive = false; ro.disconnect(); renderer.dispose(); }
+  function dispose() {
+    if (!alive) return;
+    alive = false; ro.disconnect();
+    if (activeDispose === dispose) activeDispose = null;
+    if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
+    // free this scene's shapes, colours and pictures; the drawing surface itself is kept for the next screen
+    const free = (t) => { if (t && t.isTexture && t !== RAMP) t.dispose(); };
+    scene.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      for (const m of [].concat(o.material || [])) { free(m.map); m.dispose(); }
+    });
+    free(scene.background);
+    renderer.renderLists.dispose();
+  }
   /** for tests: freeze a trick at time t (0..1); hold(null) ends it. */
   function hold(name, t) {
     if (!name) { current = null; ball.visible = false; return; }
     current = { def: TRICKS[name], fixedT: t, done() {} };
     ball.visible = !!TRICKS[name].ball;
   }
+  activeDispose = dispose;
   return { trick, setMood, dress, hold, tricks: Object.keys(TRICKS), el: renderer.domElement, dispose };
 }
 
